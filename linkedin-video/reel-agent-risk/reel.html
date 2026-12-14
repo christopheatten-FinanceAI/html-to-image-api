@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Risk Reel</title>
+<style>
+  :root{--bg:#06080f;--ink:#f5f7fc;--mute:#8e9ab8;--red:#ff4d5e;--gold:#ffd23f;--teal:#2fe6c3;--blue:#4f8dff;--line:#222c48}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);font-family:"Inter","Inter Display",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden}
+  #cam{position:absolute;inset:0;transform-origin:50% 40%}
+  .glow{position:absolute;border-radius:50%;filter:blur(140px)}
+  #g1{width:900px;height:900px;left:-300px;top:-250px;background:#3b2bff;opacity:.35}
+  #g2{width:900px;height:900px;right:-350px;top:700px;background:#ff3d5a;opacity:.0}
+  #g3{width:800px;height:800px;left:150px;bottom:-400px;background:#12c9a8;opacity:.22}
+  #grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:72px 72px}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
+  #prog{position:absolute;left:0;top:0;height:10px;width:0;background:linear-gradient(90deg,var(--red),var(--gold),var(--teal));z-index:40}
+  #handle{position:absolute;top:56px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:.16em;color:var(--mute);z-index:40}
+  #handle b{color:var(--ink)}
+
+  .scene{position:absolute;left:70px;right:70px;top:200px;height:980px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .tag{display:inline-block;padding:14px 30px;border-radius:99px;font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;border:2px solid currentColor}
+  .big{font-size:150px;font-weight:900;letter-spacing:-.05em;line-height:.95}
+  .mid{font-size:84px;font-weight:900;letter-spacing:-.035em;line-height:1.02}
+  .src{font-size:26px;color:var(--mute);margin-top:30px;font-weight:600}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:2px solid var(--line);border-radius:34px}
+
+  /* S1 hook */
+  .check{width:860px;padding:34px 44px;text-align:left}
+  .ci{display:flex;align-items:center;gap:26px;font-size:52px;font-weight:700;padding:16px 0;position:relative}
+  .ci .bx{flex:none;width:54px;height:54px;border-radius:12px;border:4px solid var(--teal);display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:36px;font-weight:900}
+  .ci .strike{position:absolute;left:80px;top:50%;height:6px;background:var(--red);width:0;border-radius:3px}
+  #stamp{position:absolute;left:50%;top:46%;font-size:150px;font-weight:900;letter-spacing:.02em;color:var(--red);border:14px solid var(--red);border-radius:26px;padding:6px 40px;transform:translate(-50%,-50%) rotate(-12deg) scale(3);opacity:0;background:rgba(6,8,15,.65);text-shadow:0 0 40px rgba(255,77,94,.5)}
+
+  /* S2 answers -> acts */
+  .duo{display:flex;flex-direction:column;gap:44px;width:900px}
+  .bub{padding:36px 44px;text-align:left;font-size:44px;font-weight:600;line-height:1.3}
+  .bub small{display:block;font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:12px;font-weight:800}
+  .acts{border-color:rgba(47,230,195,.6);background:rgba(47,230,195,.08)}
+  .act{display:flex;align-items:center;gap:20px;font-size:40px;font-weight:700;padding:10px 0}
+  .act i{font-style:normal;flex:none;width:50px;height:50px;border-radius:50%;background:var(--teal);color:#06080f;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900}
+
+  /* S3 uber */
+  #swarm{position:relative;width:900px;height:430px;margin-top:40px}
+  #swarm span{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--teal);box-shadow:0 0 16px rgba(47,230,195,.7);opacity:0}
+  #swarm .core{width:70px;height:70px;background:var(--gold);box-shadow:0 0 40px rgba(255,210,63,.9);opacity:1;left:415px;top:180px}
+  .stats{display:flex;gap:28px;width:940px}
+  .stat{flex:1;padding:30px 20px}
+  .stat .v{font-size:110px;font-weight:900;letter-spacing:-.05em;line-height:1;white-space:nowrap}
+  .stat .l{font-size:30px;color:var(--mute);font-weight:700;margin-top:10px;text-transform:uppercase;letter-spacing:.08em}
+
+  /* S4 */
+  .vs{position:relative;margin:30px 0}
+  .old{font-size:120px;font-weight:900;letter-spacing:-.04em;color:var(--mute);position:relative;display:inline-block}
+  .old .x{position:absolute;left:-20px;right:-20px;top:52%;height:16px;background:var(--red);border-radius:8px;transform-origin:left;transform:scaleX(0) rotate(-4deg)}
+  .new{font-size:150px;font-weight:900;letter-spacing:-.05em;line-height:1;background:linear-gradient(95deg,var(--gold),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .arrow{font-size:110px;font-weight:900;color:var(--ink);line-height:1.1}
+
+  /* S5 plan */
+  .steps{display:flex;flex-direction:column;gap:30px;width:940px;margin-top:40px}
+  .step{display:flex;align-items:center;gap:34px;padding:34px 40px;text-align:left}
+  .step .n{flex:none;width:120px;height:120px;border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:78px;font-weight:900;color:#06080f;background:linear-gradient(135deg,var(--gold),var(--red))}
+  .step b{font-size:54px;font-weight:900;letter-spacing:-.02em;display:block}
+  .step span{font-size:32px;color:var(--mute);font-weight:600;display:block;margin-top:6px}
+
+  /* S6 */
+  .icons{display:flex;gap:60px;margin-top:70px}
+  .ico{width:220px;height:220px;border-radius:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:30px;font-weight:800;letter-spacing:.06em}
+  .ico svg{width:92px;height:92px}
+  .follow{margin-top:70px;padding:30px 60px;border-radius:99px;font-size:46px;font-weight:900;color:#06080f;background:linear-gradient(95deg,var(--gold),var(--red))}
+
+  /* captions */
+  #cap{position:absolute;left:50px;right:50px;top:1290px;height:330px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px 26px;z-index:35}
+  #cap .w{font-size:104px;font-weight:900;letter-spacing:-.03em;text-transform:uppercase;line-height:1.06;color:#fff;
+    -webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:0 10px 0 rgba(0,0,0,.55),0 0 40px rgba(0,0,0,.6)}
+  #cap .w.on{color:var(--gold)}
+  #cap .w.hot{color:var(--red)}
+  #note{position:absolute;bottom:70px;left:0;right:0;text-align:center;font-size:24px;color:var(--mute);font-weight:600;z-index:40}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div class="glow" id="g1"></div><div class="glow" id="g2"></div><div class="glow" id="g3"></div>
+    <div id="grid"></div>
+
+    <section class="scene" id="s1">
+      <div class="tag" style="color:var(--red);margin-bottom:44px" data-pop="4">⚠ Risk alert</div>
+      <div class="card check">
+        <div class="ci" data-pop="0"><div class="bx">✓</div>Model validated<div class="strike"></div></div>
+        <div class="ci" data-pop="1"><div class="bx">✓</div>Output reviewed<div class="strike"></div></div>
+        <div class="ci" data-pop="2"><div class="bx">✓</div>Annual model audit<div class="strike"></div></div>
+        <div class="ci" data-pop="3"><div class="bx">✓</div>Prompt policy signed<div class="strike"></div></div>
+      </div>
+      <div id="stamp">OUTDATED</div>
+    </section>
+
+    <section class="scene" id="s2">
+      <div class="duo">
+        <div class="card bub" data-pop="0"><small>2023 · AI answers</small>“Here’s a summary of the Q3 variance.”</div>
+        <div class="card bub acts" data-pop="1"><small>2026 · AI acts</small>
+          <div class="act" data-pop="2"><i>→</i>Opens the ledger</div>
+          <div class="act" data-pop="3"><i>→</i>Runs 170 agents at once</div>
+          <div class="act" data-pop="4"><i>→</i>Changes things. For hours.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene" id="s3">
+      <div class="tag" style="color:var(--teal)" data-pop="0">Real example · Uber</div>
+      <div id="swarm"><span class="core"></span></div>
+      <div class="stats">
+        <div class="card stat" data-pop="1"><div class="v">10–12h</div><div class="l">Security audit</div></div>
+        <div class="card stat" data-pop="2"><div class="v"><span id="cnt">0</span></div><div class="l">AI agents</div></div>
+      </div>
+      <div class="src" data-pop="3">Source: Anthropic, Claude Fable 5.2 launch post, Nov 2026</div>
+    </section>
+
+    <section class="scene" id="s4">
+      <div class="tag" style="color:var(--red)" data-pop="0">The risk moved</div>
+      <div class="vs"><div class="old" data-pop="0">WRONG ANSWER<div class="x"></div></div></div>
+      <div class="arrow" data-pop="2">↓</div>
+      <div class="new" data-pop="2">AGENT<br>PERMISSIONS</div>
+    </section>
+
+    <section class="scene" id="s5">
+      <div class="tag" style="color:var(--gold)" data-pop="0">The 3-step plan</div>
+      <div class="steps">
+        <div class="card step" data-pop="1"><div class="n">1</div><div><b>Inventory</b><span>Every agent + what it can touch</span></div></div>
+        <div class="card step" data-pop="2"><div class="n">2</div><div><b>Log</b><span>Every action it takes</span></div></div>
+        <div class="card step" data-pop="3"><div class="n">3</div><div><b>Human sign-off</b><span>On anything you can’t undo</span></div></div>
+      </div>
+    </section>
+
+    <section class="scene" id="s6">
+      <div class="mid" data-pop="0">Don’t lose this.</div>
+      <div class="icons">
+        <div class="card ico" data-pop="0"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>SAVE</div>
+        <div class="card ico" data-pop="1"><svg viewBox="0 0 24 24" fill="none" stroke="#2fe6c3" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>SEND</div>
+      </div>
+      <div class="follow" data-pop="2">Follow · AI in Finance</div>
+    </section>
+  </div>
+  <div id="flash"></div>
+  <div id="prog"></div>
+  <div id="handle"><b>AI IN FINANCE</b></div>
+  <div id="cap"></div>
+</div>
+
+<script>
+// ---- script tokens (exactly the narration) with caption display overrides ----
+const SCRIPT = "Your AI controls are already out of date. AI in finance doesn't just answer anymore. It acts. Uber had Claude run a ten to twelve hour security audit, with about a hundred and seventy agents. So the risk isn't a wrong answer. It's what the agent was allowed to do. The fix? List every agent. Log every action. A human signs off on anything you can't undo. Save this, and send it to your risk team.";
+const TOK = SCRIPT.split(/\s+/);
+const DISPLAY = {22:"10–12",23:"",24:"",30:"170",31:"",32:"",33:""};
+const HOT = new Set([5,6,7,16,30,34,45,47,49,51,66]);
+// scene -> first token index; pops -> token indexes that trigger each [data-pop=i]
+const SCENES = [
+  {id:"s1", at:0,  pops:[0,0,0,0,0], stamp:4, lead:.7, stagger:.07},
+  {id:"s2", at:8,  pops:[8,15,15,16,16]},
+  {id:"s3", at:17, pops:[17,22,29,19], swarm:29},
+  {id:"s4", at:35, pops:[35,39,42], strike:40},
+  {id:"s5", at:50, pops:[50,52,55,58]},
+  {id:"s6", at:67, pops:[67,70,73]},
+];
+let W = null, DUR = 33;   // W[i] = {s,e} seconds for token i
+
+window.setTimings = function (words, dur) { W = words; DUR = dur; build(); };
+
+// caption chunks: break on punctuation or after 3 visible words
+let CHUNKS = [];
+function build() {
+  CHUNKS = []; let cur = [];
+  TOK.forEach((t, i) => {
+    cur.push(i);
+    const vis = cur.filter(j => DISPLAY[j] !== "").length;
+    const next = DISPLAY[i + 1];
+    if ((/[.,:?!]$/.test(t) || vis >= 3) && next !== "") { CHUNKS.push(cur); cur = []; }
+  });
+  if (cur.length) CHUNKS.push(cur);
+  // swarm dots
+  const sw = document.getElementById('swarm');
+  sw.querySelectorAll('.dot').forEach(d => d.remove());
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 170; k++) {
+    const a = rnd() * Math.PI * 2, r = 70 + Math.sqrt(rnd()) * 360;
+    const d = document.createElement('span'); d.className = 'dot';
+    d.style.left = (439 + Math.cos(a) * r) + 'px'; d.style.top = (204 + Math.sin(a) * r * .5) + 'px';
+    d.dataset.k = k; sw.appendChild(d);
+  }
+}
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const back = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const ts = i => W[i].s;
+
+window.seek = function (t) {
+  if (!W) return;
+  const $ = id => document.getElementById(id);
+  $('prog').style.width = (t / DUR * 1080) + 'px';
+  $('g1').style.transform = `translate(${Math.sin(t * .6) * 90}px,${Math.cos(t * .5) * 70}px)`;
+  $('g3').style.transform = `translate(${Math.cos(t * .4) * 90}px,${Math.sin(t * .5) * 50}px)`;
+  $('grid').style.backgroundPosition = `0 ${-t * 22}px`;
+
+  // camera: punch-in at each scene cut + slow push
+  let cam = 1, shake = 0, flash = 0;
+  SCENES.forEach((sc, k) => {
+    const a = k ? ts(sc.at) - .12 : 0, b = k < SCENES.length - 1 ? ts(SCENES[k + 1].at) - .12 : DUR + 1;
+    const el = $(sc.id);
+    if (t < a || t >= b) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const p = (t - a);
+    cam = 1.08 - .08 * ease(p / .35) + p * .006;
+    flash = k ? Math.max(0, .35 - p * 2.2) : 0;
+    el.querySelectorAll('[data-pop]').forEach(e => {
+      const pi = +e.dataset.pop, dup = sc.pops.slice(0, pi).filter(v => v === sc.pops[pi]).length;
+      const at = ts(sc.pops[pi]) - .1 - (sc.lead || 0) + dup * (sc.stagger ?? .22), q = (t - at) / .32;
+      e.style.opacity = clamp(q * 1.6);
+      e.style.transform = `translateY(${(1 - ease(q)) * 60}px) scale(${.85 + .15 * back(q)})`;
+    });
+    if (sc.stamp !== undefined) {
+      const q = (t - ts(sc.stamp) + .05) / .22, st = $('stamp');
+      st.style.opacity = clamp(q * 3);
+      st.style.transform = `translate(-50%,-50%) rotate(-12deg) scale(${3 - 2 * ease(q)})`;
+      if (q > .9 && q < 3) shake = (1 - clamp((q - .9) / 2)) * 22;
+      if (q > .9) $('g2').style.opacity = .35 * ease((q - .9) / 2); else $('g2').style.opacity = 0;
+      el.querySelectorAll('.strike').forEach((s, n) => s.style.width = (ease((t - ts(sc.stamp) - .25 - n * .09) / .25) * 92) + '%');
+    }
+    if (sc.swarm !== undefined) {
+      const t0 = ts(sc.swarm) - .2, n = Math.round(ease((t - t0) / 1.2) * 170);
+      el.querySelectorAll('.dot').forEach(d => {
+        const on = +d.dataset.k < n; d.style.opacity = on ? .9 : 0;
+        d.style.transform = `scale(${on ? 1 + .25 * Math.sin(t * 6 + +d.dataset.k) : .2})`;
+      });
+      $('cnt').textContent = n;
+    }
+    if (sc.strike !== undefined) el.querySelector('.x').style.transform = `scaleX(${ease((t - ts(sc.strike)) / .3)}) rotate(-4deg)`;
+  });
+  if (t < .5) $('g2').style.opacity = 0;
+  $('cam').style.transform = `scale(${cam}) translate(${(Math.sin(t * 90) * shake)}px,${(Math.cos(t * 77) * shake)}px)`;
+  $('flash').style.opacity = flash;
+
+  // captions
+  let ci = CHUNKS.findIndex(c => t >= ts(c[0]) - .05 && t < (CHUNKS[CHUNKS.indexOf(c) + 1] ? ts(CHUNKS[CHUNKS.indexOf(c) + 1][0]) - .05 : DUR + 1));
+  if (ci < 0 && t < ts(0)) ci = 0;
+  const cap = $('cap');
+  if (ci < 0) { cap.innerHTML = ''; return; }
+  const c = CHUNKS[ci], cs = ts(c[0]) - .05;
+  let html = '';
+  c.forEach(i => {
+    if (DISPLAY[i] === "") return;
+    const txt = (DISPLAY[i] ?? TOK[i]).replace(/[.,:]$/, '');
+    let last = i; while (DISPLAY[last + 1] === "") last++;
+    const on = t >= ts(i) - .04;
+    html += `<span class="w ${on ? (HOT.has(i) || HOT.has(last) ? 'hot' : 'on') : ''}">${txt}</span>`;
+  });
+  cap.innerHTML = html;
+  const q = (t - cs) / .18;
+  cap.style.transform = `scale(${.86 + .14 * back(q)})`;
+};
+</script>
+</body>
+</html>
